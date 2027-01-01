@@ -210,18 +210,16 @@ finished image against the base's recorded digest, and `make check-build`, which
 runs, checks it against a copy of that digest in the Makefile. Comparing with a freshly
 built demo alone would miss a change shared by both images.
 
-To move to a newer base, review the revision and its API changes, then run
-`check-build` and both full suites from the game repository, with `OWNER_TOOLS` set so
-that they include the install test. Move the `base/` documentation links at the top of
-this page and under Runtime to the new commit. Expect a revision warning until
-you commit the new pointer. Stop if the proven prefix changes or a test fails.
+To move to a newer base, review the revision and its API changes, then open a pull request.
+GitHub checks the proven prefix and runs the game tests. Move the `base/` documentation links
+at the top of this page and under Runtime to the new commit. GitHub can't run the install test.
+If the base's updater changed, `make test-update` with `OWNER_TOOLS` set is worth running, but
+a merge doesn't wait for it.
 
 ```sh
 git -C base fetch origin
 git -C base checkout --detach '<reviewed-commit>'
-make -j4 check-build
-make -j4 test test-long sizes THEME=plain
-make -j4 test test-long sizes THEME=mm9pdy
+make -j4 check-build   # quick, and needs no game file
 git -C base status --short
 git diff --submodule=log -- base
 git add base
