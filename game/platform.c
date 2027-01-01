@@ -3,6 +3,7 @@
 
 /* UV-5R Mini game loop. GPL-2.0-or-later. */
 #include "mini.h"
+#include "game.h"
 #include "internal.h"
 #include "sound.h"
 #include "speaker.h"

@@ -6,13 +6,13 @@
 **Status** One test radio ran E1M1 at the right speed with speaker sound.
 The current sound levels, clock retry and menu letters have only run in the emulator.
 
-[Build and controls](../../README.md) · [Memory map](../../base/docs/startup.md) ·
-[Recovery protocol](../../base/docs/update.md) · [Hardware evidence](../../base/docs/SOURCES.md) ·
+[Build and controls](../../README.md) · [Memory map](https://github.com/pskillen/uv5r-mini-base/blob/abea1527a42bbc168b107beb32e4af02ce1908e9/docs/startup.md) ·
+[Recovery protocol](https://github.com/pskillen/uv5r-mini-base/blob/abea1527a42bbc168b107beb32e4af02ce1908e9/docs/update.md) · [Hardware evidence](https://github.com/pskillen/uv5r-mini-base/blob/abea1527a42bbc168b107beb32e4af02ce1908e9/docs/SOURCES.md) ·
 [Design notes](mini-notes.md)
 
 ## Runtime
 
-The root Makefile builds the base demo with the selected [update artwork](../../base/docs/art.md)
+The root Makefile builds the base demo with the selected [update artwork](https://github.com/pskillen/uv5r-mini-base/blob/abea1527a42bbc168b107beb32e4af02ce1908e9/docs/art.md)
 and links the same base objects with the game. The default is `THEME=plain`. Use `THEME=mm9pdy`
 on each build or test invocation for the callsign screen. The demo and requested game images
 relink even when the selected art object is older than the last build.
@@ -40,7 +40,7 @@ the timer, and a single scan can confirm only one stage. Two scans a few
 microseconds apart just before rendering therefore count as one observation.
 Even when every scan takes longer than 5 ms, three consecutive up scans suffice.
 
-The game leaves Timers 0, 1 and 2 to the [base clock](../../base/docs/startup.md#the-shared-clock).
+The game leaves Timers 0, 1 and 2 to the [base clock](https://github.com/pskillen/uv5r-mini-base/blob/abea1527a42bbc168b107beb32e4af02ce1908e9/docs/startup.md#the-shared-clock).
 `mini_ticks()` extends a 16-bit counter to an unsigned 32-bit count at 375 kHz. The
 fine counter wraps every 174.8 ms. If Timer 0 fails its checks, whole wraps between
 reads are lost. Sample at least every **100 ms**, including during loads and drawing.
@@ -147,8 +147,8 @@ speaker on this build.
 
 Run these targets from the repository root. Replace `*` with `spi` or `gpio`
 for each pair. See [requirements](../../README.md#what-you-can-run) for the
-public checks. The emulator tests also need `OWNER_TOOLS` set to the private
-support directory. Use at most four jobs.
+public checks and for what GitHub runs. Only `test-update` needs `OWNER_TOOLS` set to
+the private support directory. Use at most four jobs.
 
 | Target | Coverage |
 | --- | --- |
@@ -158,9 +158,9 @@ support directory. Use at most four jobs.
 | `test-clock-spi`, `test-clock-gpio` | Compare clock ticks, watchdog feeds and game pacing with machine time through loading, play, menu and restart with Timer 0 healthy and stuck |
 | `test-controls-spi`, `test-controls-gpio` | D/C isolation, short press and bounce, clock wrap and catch-up, weapons, palette adjustment, Menu and Exit to resume, shutdown |
 | `test-rearm-spi`, `test-rearm-gpio` | Four Down presses and three-scan releases at 1×, 2.5×, 3× and 6× timer stretch, plus Menu at 3× |
-| `test-fatal-spi`, `test-fatal-gpio` | Inject an error, inspect all cells, switch off and reboot into recovery |
+| `test-fatal-spi`, `test-fatal-gpio` | Inject an error, inspect all cells, switch off and reboot into recovery. The closing cable ping needs the private cable tool |
 | `test-stall` | Stall row DMA and observe GPIO replay with the base's original pin callbacks |
-| `test-update` | Radio-proven `mm9pdy` prefix, waiting-screen pixels on both images, finished-image chord and ping, synthetic staging, PA13 reinstall and PD3 replacement by the demo |
+| `test-update` | Radio-proven `mm9pdy` prefix, waiting-screen pixels on both images, finished-image chord and ping, synthetic staging, PA13 reinstall and PD3 replacement by the demo. Needs `OWNER_TOOLS` |
 | `test-sound-conversion` | DMX rejection cases, sound inventory and repeatable private output |
 | `test-mix-11025`, `test-mix-22050`, `test-mix-44100`, `test-mix-48000` | Target samples against a separate Python decoder and channel model |
 | `test-audio-route-*`, `test-audio-combat-*` | Recorded sound tics through the exit and a monster kill |
@@ -172,7 +172,7 @@ support directory. Use at most four jobs.
 | `test-speaker-exits-*` | Fatal error, update chord at boot, fire with = in play, switch-off, delayed service and frozen-clock mute |
 | `test-long` | Separate 1,000-frame seeded play run on each bus |
 
-Run `make -j4 test`, `make -j4 test THEME=mm9pdy` and `make -j4 test` in the same tree
+With `OWNER_TOOLS` set, run `make -j4 test`, `make -j4 test THEME=mm9pdy` and `make -j4 test` in the same tree
 to exercise both switch directions. The update check compares all 16,384 RGB565 pixels
 of each waiting screen with the selected theme from the pinned base.
 
@@ -206,18 +206,20 @@ source tree also builds without Git metadata.
 
 Only the `mm9pdy` recovery prefix has completed an update on one test radio.
 Keep its first 12 KiB byte-for-byte identical. The update test checks the
-finished image against the base's recorded digest. Comparing with a freshly
+finished image against the base's recorded digest, and `make check-build`, which GitHub
+runs, checks it against a copy of that digest in the Makefile. Comparing with a freshly
 built demo alone would miss a change shared by both images.
 
-To move to a newer base, review the revision and its API changes, then run
-both full suites from the game repository. Expect a revision warning until
-you commit the new pointer. Stop if the proven prefix changes or a test fails.
+To move to a newer base, review the revision and its API changes, then open a pull request.
+GitHub checks the proven prefix and runs the game tests. Move the `base/` documentation links
+at the top of this page and under Runtime to the new commit. GitHub can't run the install test.
+If the base's updater changed, `make test-update` with `OWNER_TOOLS` set is worth running, but
+a merge doesn't wait for it.
 
 ```sh
 git -C base fetch origin
 git -C base checkout --detach '<reviewed-commit>'
-make -j4 test test-long sizes THEME=plain
-make -j4 test test-long sizes THEME=mm9pdy
+make -j4 check-build   # quick, and needs no game file
 git -C base status --short
 git diff --submodule=log -- base
 git add base

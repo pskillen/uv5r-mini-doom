@@ -14,7 +14,6 @@ endif
 PI32V2_LLVM ?= $(HOME)/toolchains/pi32v2-llvm-23.1.6-2/pi32v2-llvm-23.1.6-2-linux-x64/bin
 export CPU_EMU ?= $(HOME)/git/pi32v2-emu
 export MINI_EMU ?= $(HOME)/git/uv5rmini-emu
-export OWNER_TOOLS ?= $(abspath ../uv5r-mini-base/tmp/inputs/mm9pdy/tools)
 export PI32V2_EMU_BUILD := $(CURDIR)/build/emu
 export PYTHONDONTWRITEBYTECODE := 1
 export PYTHONPATH := $(CURDIR)/base/tests:$(CURDIR)/base/tools:$(CURDIR)/base/art
@@ -26,10 +25,14 @@ $(error THEME must be plain or mm9pdy)
 endif
 endif
 
-# Fail once before parallel emulator jobs start. Building and conversion are standalone.
-ifneq ($(filter-out test-conversion test-sound-conversion,$(filter test test-%,$(MAKECMDGOALS))),)
+# Only test-update needs OWNER_TOOLS, a directory of private support scripts.
+ifeq ($(OWNER_TOOLS),)
+ifneq ($(filter test-update,$(MAKECMDGOALS)),)
+$(error test-update needs OWNER_TOOLS, the absolute path of the private support scripts)
+endif
+else ifneq ($(filter test test-update,$(MAKECMDGOALS)),)
 ifeq ($(wildcard $(addsuffix /.,$(OWNER_TOOLS))),)
-$(error Missing OWNER_TOOLS directory '$(OWNER_TOOLS)'. Set OWNER_TOOLS to the absolute path of the offline support tools)
+$(error Missing OWNER_TOOLS directory '$(OWNER_TOOLS)')
 endif
 endif
 CLANG := $(PI32V2_LLVM)/clang
@@ -46,7 +49,7 @@ SOUND_RATE ?= 11025
 build/rate: FORCE
 	@mkdir -p build
 	@if ! grep -qx '$(SOUND_RATE)' $@ 2>/dev/null; then echo '$(SOUND_RATE)' >$@; fi
-SOUND_OBJECTS := $(addprefix build/,$(addsuffix .program.o,mixer sound output consumer platform mini))
+SOUND_OBJECTS := $(addprefix build/,$(addsuffix .program.o,mixer sound output consumer platform game))
 $(SOUND_OBJECTS): build/rate
 $(SOUND_OBJECTS): private FLAGS += -DSOUND_RATE=$(SOUND_RATE)
 # Keep this phony so switching back to an older art object relinks both images.
@@ -81,27 +84,30 @@ build/shift.so: tests/shift.c $(CPU_EMU)/pi32v2_emu/emu.h
 	@mkdir -p build
 	cc -O2 -Wall -Wextra -Werror -shared -fPIC -I$(CPU_EMU)/pi32v2_emu $< -o $@
 PLAY := $(foreach bus,spi gpio,$(foreach scenario,clear death soak,test-$(scenario)-$(bus)))
-.PHONY: $(PLAY) test test-long test-update
+.PHONY: $(PLAY) test test-public test-long test-update
 $(PLAY): build/app.bin build/shift.so
 	python3 tests/play.py $(word 2,$(subst -, ,$@)) $(word 3,$(subst -, ,$@))
-test: test-clear-spi test-clear-gpio test-death-spi test-death-gpio test-update
+# test-public needs public tools and your WAD. test adds the install test when it can.
+test: test-public $(if $(OWNER_TOOLS),test-update)
+	@$(if $(OWNER_TOOLS),:,echo 'SKIPPED test-update (install test): OWNER_TOOLS is not set and it needs private scripts')
+test-public: test-clear-spi test-clear-gpio test-death-spi test-death-gpio
 test-long: test-soak-spi test-soak-gpio
 test-update: build/app.bin build/synthetic.bin
 	python3 tests/update.py
 
 .PHONY: test-clock-spi test-clock-gpio
-test: test-clock-spi test-clock-gpio
+test-public: test-clock-spi test-clock-gpio
 test-clock-spi test-clock-gpio: build/app.bin build/shift.so
 	python3 tests/game_clock.py $(word 3,$(subst -, ,$@))
 
 .PHONY: test-rearm-spi test-rearm-gpio
-test: test-rearm-spi test-rearm-gpio
+test-public: test-rearm-spi test-rearm-gpio
 test-rearm-spi test-rearm-gpio: build/app.bin build/shift.so
 	python3 tests/rearm.py $(word 3,$(subst -, ,$@))
 
 CONTROLS := test-controls-spi test-controls-gpio test-fatal-spi test-fatal-gpio
 .PHONY: $(CONTROLS) test-stall test-conversion
-test: $(CONTROLS) test-stall test-conversion
+test-public: $(CONTROLS) test-stall test-conversion
 $(CONTROLS): build/app.bin build/shift.so
 	python3 tests/controls.py $(word 2,$(subst -, ,$@)) $(word 3,$(subst -, ,$@))
 test-stall: build/app.bin
@@ -120,7 +126,7 @@ build/audio.elf: reference $(GAME) build/consumer.program.o
 RATES := 11025 22050 44100 48000
 MIX_TESTS := $(addprefix test-mix-,$(RATES))
 .PHONY: $(MIX_TESTS) test-sound-conversion
-test: $(MIX_TESTS) test-sound-conversion
+test-public: $(MIX_TESTS) test-sound-conversion
 test-sound-conversion: build/assets.bin
 	/usr/bin/python3 -ISB tests/sound_conversion.py
 $(MIX_TESTS): test-mix-%: build/mix-%.bin
@@ -137,7 +143,7 @@ build/mix-%.elf: reference build/mixer-%.program.o build/mix-driver.program.o bu
 
 AUDIO_TESTS := $(foreach bus,spi gpio,$(foreach scenario,route combat death controls fault gap load,test-audio-$(scenario)-$(bus)))
 .PHONY: $(AUDIO_TESTS)
-test: $(AUDIO_TESTS)
+test-public: $(AUDIO_TESTS)
 $(AUDIO_TESTS): build/app.bin build/audio.bin build/shift.so
 	python3 tests/audio.py $(word 3,$(subst -, ,$@)) $(word 4,$(subst -, ,$@))
 
@@ -146,7 +152,28 @@ $(AUDIO_TESTS): build/app.bin build/audio.bin build/shift.so
 SPEAKER_TESTS := $(foreach bus,spi gpio,$(foreach scenario,play clock levels gap exits,test-speaker-$(scenario)-$(bus)))
 .PHONY: $(SPEAKER_TESTS)
 ifeq ($(SOUND_RATE),11025)
-test: $(SPEAKER_TESTS)
+test-public: $(SPEAKER_TESTS)
 endif
 $(SPEAKER_TESTS): build/app.bin build/shift.so
 	python3 tests/speaker.py $(word 3,$(subst -, ,$@)) $(word 4,$(subst -, ,$@))
+
+# The build check on GitHub: no WAD and no private files. In a fresh clone a blank file the size of
+# today's converted data stands in for it, so growth of that data is not noticed here, and
+# build/app.bin has no game in it until the next ordinary make. Data already in build/ is kept.
+BLANK_ASSET_BYTES := 359948
+# First 12 KiB of the mm9pdy image as accepted on one radio, copied from base/tools/check.py.
+# Change it only after acceptance on a radio, never to match a build.
+PROVEN_PREFIX := 6f7892073d57bc3ef51df1b4e2ee1ae77bd43ffebe3261b4acf94d831e1bbe9b
+.PHONY: check-build check-theme
+check-build:
+	$(MAKE) check-theme THEME=plain
+	$(MAKE) check-theme THEME=mm9pdy
+check-theme:
+	@mkdir -p build
+	@test -e build/assets.bin || head -c $(BLANK_ASSET_BYTES) /dev/zero >build/assets.bin
+	$(MAKE) -o build/assets.bin build/app.bin
+	@if [ $(THEME) = mm9pdy ]; then \
+	  found=$$(head -c 12288 build/app.bin | sha256sum | cut -d' ' -f1); \
+	  if [ "$$found" != "$(PROVEN_PREFIX)" ]; then echo "FAIL mm9pdy recovery prefix is $$found, not the radio-proven one"; exit 1; fi; \
+	  echo 'PASS radio-proven mm9pdy recovery prefix'; \
+	fi

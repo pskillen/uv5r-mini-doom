@@ -71,9 +71,22 @@ and theme on each build or test command, or export them in your shell.
 | Task | Public tools and your WAD enough? | Requirements |
 | --- | --- | --- |
 | `make`, `make sizes` | Yes | Toolchain and build prerequisites above |
+| `make check-build` | Yes, no WAD needed | Toolchain and build prerequisites above |
 | `make test-conversion test-sound-conversion` | Yes | Python and your WAD |
-| Most tests, including `make -j4 test` and `make -j2 test-long` | No | Host C compiler, both emulators and private support scripts for the board and cable models |
+| `make -j4 test-public`, `make -j2 test-long` | Yes | Your WAD, a host C compiler and both emulators |
+| `make test-update`, the install test | No | The above and private support scripts in `OWNER_TOOLS` |
 | Pack or install a cable update | No | Private support scripts, the exact stock V0.27 image, the packed loader and the radio's key |
+
+`make test` runs `test-public`, then `test-update` if `OWNER_TOOLS` is set. Without it,
+`test` says the install test was skipped. The fatal error test also skips its last cable
+ping and says so.
+
+GitHub runs `make check-build` on pull requests and on `main`. It builds both themes, compares
+the protected layout with the base demo, checks the size limit and checks that the `mm9pdy`
+recovery prefix is the radio-proven one. In a fresh clone, `check-build` leaves a `build/app.bin` with no
+game in it, so run `make` before using that file. A second job fetches the shareware game from Debian and
+runs `make test-public` on `mm9pdy`. GitHub doesn't run the install test or the soak runs, and
+nothing runs on a radio.
 
 We do not supply or link to the private scripts, stock image, loader or key.
 The emulator tests use separate GPL-3.0 checkouts by path. Neither is bundled.
