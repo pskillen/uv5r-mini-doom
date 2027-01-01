@@ -10,6 +10,7 @@
 #include "p_setup.h"
 #include "p_pspr.h"
 #include "game.h"
+#include "mini.h"
 #include "sound.h"
 #include "speaker.h"
 
@@ -29,8 +30,14 @@ volatile int32_t observation[16];
 static unsigned finished;
 
 // Row 0 brightness, row 1 contrast, row 2 restart. Settings last until power-off.
-enum { DOWN = 1<<5 | 1<<10, UP = 1<<6 | 1<<18, LEFT = 1<<15, RIGHT = 1<<13,
-       USE = 1<<14, MENU = 1<<7, EXIT = 1<<4, OPEN_TICS = 21, SHOT_TICS = 10 };
+// Masks of the base's keys, as the game uses them.
+enum {
+    FORWARD_KEYS = 1<<UP | 1<<TWO, BACK_KEYS = 1<<DOWN | 1<<EIGHT,
+    TURN_LEFT = 1<<FOUR, TURN_RIGHT = 1<<SIX, STRAFE_LEFT = 1<<ONE, STRAFE_RIGHT = 1<<THREE,
+    USE_KEY = 1<<FIVE, FIRE_KEY = 1<<PTT_A, MENU_KEY = 1<<MENU, CLOSE_KEY = 1<<EXIT_KEY,
+    FIST_KEYS = 1<<SEVEN | 1<<STAR, PISTOL_KEY = 1<<ZERO, SHOTGUN_KEYS = 1<<NINE | 1<<HASH,
+    OPEN_TICS = 21, SHOT_TICS = 10
+};
 static byte menu, row, held;
 static int8_t tone[2];
 static uint16_t shades[256];
@@ -153,21 +160,21 @@ static void set_palette(void)
 // The level is paused. Act once per press.
 static void choose(unsigned down)
 {
-    int volume = (int)sound_volume + !!(down & (1<<17)) - !!(down & (1<<19));
+    int volume = (int)sound_volume + !!(down & STRAFE_RIGHT) - !!(down & STRAFE_LEFT);
     if (volume >= 0 && volume <= 5) sound_volume = volume;
-    if (down & (MENU | EXIT)) {
+    if (down & (MENU_KEY | CLOSE_KEY)) {
         menu = 0;
         if (_g_player.playerstate == PST_LIVE) sound_resume();
     }
-    if (down & UP) row = row ? row - 1 : 2;
-    if (down & DOWN) row = row < 2 ? row + 1 : 0;
-    int step = !!(down & RIGHT) - !!(down & LEFT);
+    if (down & FORWARD_KEYS) row = row ? row - 1 : 2;
+    if (down & BACK_KEYS) row = row < 2 ? row + 1 : 0;
+    int step = !!(down & TURN_RIGHT) - !!(down & TURN_LEFT);
     if (row < 2) {
         if (step && tone[row] + step >= -4 && tone[row] + step <= 4) {
             tone[row] += step;
             set_palette();
         }
-    } else if (down & USE) {
+    } else if (down & USE_KEY) {
         menu = 0;
         _g_player.playerstate = PST_REBORN;
     }
@@ -192,8 +199,8 @@ void play(unsigned keys, unsigned down)
 {
     // Leave the score visible until Use is released and pressed again.
     if (finished) {
-        if (!(keys & USE)) finished = 2;
-        if (finished != 2 || !(down & USE)) return;
+        if (!(keys & USE_KEY)) finished = 2;
+        if (finished != 2 || !(down & USE_KEY)) return;
         finished = 0;
         _g_player.playerstate = PST_REBORN;
     }
@@ -204,8 +211,8 @@ void play(unsigned keys, unsigned down)
         return;
     }
     // A tap of Menu fires once. Holding it opens the menu.
-    if (down & MENU) held = 0;
-    if ((keys & MENU) && held < OPEN_TICS && ++held == OPEN_TICS) {
+    if (down & MENU_KEY) held = 0;
+    if ((keys & MENU_KEY) && held < OPEN_TICS && ++held == OPEN_TICS) {
         sound_suspend();
         menu = 1;
         row = 0;
@@ -217,18 +224,18 @@ void play(unsigned keys, unsigned down)
         sound_resume();
     }
     ticcmd_t cmd = {0};
-    if (keys & ((1<<6)|(1<<18))) cmd.forwardmove += 50;
-    if (keys & ((1<<5)|(1<<10))) cmd.forwardmove -= 50;
-    if (keys & (1<<15)) cmd.angleturn += 1024;
-    if (keys & (1<<13)) cmd.angleturn -= 1024;
-    if (keys & (1<<19)) cmd.sidemove -= 40;
-    if (keys & (1<<17)) cmd.sidemove += 40;
-    if (down & USE) cmd.buttons |= BT_USE;
-    if ((keys & (1<<20)) || ((keys & MENU) && held <= SHOT_TICS)) cmd.buttons |= BT_ATTACK;
+    if (keys & FORWARD_KEYS) cmd.forwardmove += 50;
+    if (keys & BACK_KEYS) cmd.forwardmove -= 50;
+    if (keys & TURN_LEFT) cmd.angleturn += 1024;
+    if (keys & TURN_RIGHT) cmd.angleturn -= 1024;
+    if (keys & STRAFE_LEFT) cmd.sidemove -= 40;
+    if (keys & STRAFE_RIGHT) cmd.sidemove += 40;
+    if (down & USE_KEY) cmd.buttons |= BT_USE;
+    if ((keys & FIRE_KEY) || ((keys & MENU_KEY) && held <= SHOT_TICS)) cmd.buttons |= BT_ATTACK;
     weapontype_t weapon = wp_nochange;
-    if (keys & ((1<<11)|(1<<16))) weapon = wp_fist;
-    else if (keys & (1<<12)) weapon = wp_pistol;
-    else if (keys & ((1<<9)|(1<<8))) weapon = wp_shotgun;
+    if (keys & FIST_KEYS) weapon = wp_fist;
+    else if (keys & PISTOL_KEY) weapon = wp_pistol;
+    else if (keys & SHOTGUN_KEYS) weapon = wp_shotgun;
     else if (_g_player.attackdown && !P_CheckAmmo(&_g_player))
         weapon = P_SwitchWeapon(&_g_player);
     if (weapon != wp_nochange)
