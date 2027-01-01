@@ -7,7 +7,8 @@
 The current sound levels, clock retry and menu letters have only run in the emulator.
 
 [Build and controls](../../README.md) · [Memory map](../../base/docs/startup.md) ·
-[Recovery protocol](../../base/docs/update.md) · [Hardware evidence](../../base/docs/SOURCES.md)
+[Recovery protocol](../../base/docs/update.md) · [Hardware evidence](../../base/docs/SOURCES.md) ·
+[Design notes](mini-notes.md)
 
 ## Runtime
 

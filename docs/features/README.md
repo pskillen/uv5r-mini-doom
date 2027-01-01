@@ -4,3 +4,5 @@
 # Features
 
 [Mini game and recovery](mini.md) covers the display, keypad, memory, update path and emulator checks.
+
+[Design notes](mini-notes.md) records why the port is built this way, what failed and what is still unknown.
