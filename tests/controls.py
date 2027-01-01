@@ -2,6 +2,7 @@
 # Copyright (C) 2026-2027 MM9PDY
 
 """Exercise controls, clock and fault handling through both screen paths."""
+from importlib.util import find_spec
 from itertools import cycle
 import sys
 from board_game import APP, Game, SYMS
@@ -298,6 +299,9 @@ def fatal(g):
     restart = boot(APP, chord=True)
     restart.poke(0x100, h.peek(0x100, 0x2bd00-0x100))
     ready(restart)
+    if not find_spec('kplug_update'):
+        print('SKIPPED fatal cable ping: it needs the private kplug_update from OWNER_TOOLS')
+        return
     cable = cable_tool()
     uart = restart.uarts[1]
     uart.receive(cable.frame(6, b""), 9600)
