@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026-2027 MM9PDY
+
+tmp/
+build/
+__pycache__/
+*.ufw
+*.bin
+*.elf
+*.WAD
+*.wad
+*.map
+*.o
+*.ufw.tmp
+captures/

@@ -1,0 +1,47 @@
+Doom for the UV-5R Mini
+
+Copyright (C) 2026-2027 MM9PDY
+SPDX-License-Identifier: GPL-2.0-or-later
+
+MM9PDY's own files, including the converter, menu lettering and tests,
+are GPL-2.0-or-later. Some engine files allow version 2 only, so the
+program as a whole is licensed under version 2 of the GNU General Public
+License. See LICENSE. The engine retains its own notices.
+
+Engine
+
+The original DOOM engine is by id Software, Inc. This port uses Frenkel
+Smeijers' Doom64KB at 058e4d4a75da7187fff3c6f357647d9f069605f7.
+https://github.com/FrenkelS/Doom64KB
+
+The PrBoom headers credit BOOM, LxDoom and LSDLDoom, id Software, Chi Hoang,
+Lee Killough, Jim Flynn, Rand Phares, Ty Halderman, Jess Haas, Nicolas
+Kalkhof, Colin Phipps, Florian Schulze, Neil Stevens and Andrey Budko.
+The headers also credit Dave Taylor's sound utility and mention John Carmack.
+The individual copyright and licence notices remain in game/engine/.
+
+Most engine files explicitly allow GPL version 2 or later. The inherited
+config.h and globdata.h have no separate grant. Their identifiers follow
+Doom64KB's GPL version 2 licence in game/engine/LICENSE. The port supplies
+mini_lib.h.
+
+The original headers in z_zone.c and z_zone.h name the 1997 DOOM Source
+Code License. They are retained for provenance. The same wording remains
+in id Software's own source, which id Software released under GPL version 2.
+See LICENSE.TXT and the README licence line at a77dfb96, 16 January 2024.
+https://github.com/id-Software/DOOM/tree/a77dfb96
+These two files use GPL version 2 only.
+
+Radio and tools
+
+The UV-5R Mini base is a Git submodule by MM9PDY. See base/LICENSE for
+its MIT licence and copyright notice.
+Thanks to Sean for hardware findings from Open UV-5R Mini. No code from
+that project is included.
+https://github.com/MegaTheLEGEND/Open-UV5R-Mini
+
+The PI32v2 and UV-5R Mini emulators are separate GPL-3.0 tools. Tests use
+local checkouts by path. Neither emulator is bundled.
+
+Doom is a trademark of its owner. This is an unofficial port. No game
+data is included. The source licence does not cover the game's data.
