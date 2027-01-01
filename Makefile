@@ -46,7 +46,7 @@ SOUND_RATE ?= 11025
 build/rate: FORCE
 	@mkdir -p build
 	@if ! grep -qx '$(SOUND_RATE)' $@ 2>/dev/null; then echo '$(SOUND_RATE)' >$@; fi
-SOUND_OBJECTS := $(addprefix build/,$(addsuffix .program.o,mixer sound output consumer platform mini))
+SOUND_OBJECTS := $(addprefix build/,$(addsuffix .program.o,mixer sound output consumer platform game))
 $(SOUND_OBJECTS): build/rate
 $(SOUND_OBJECTS): private FLAGS += -DSOUND_RATE=$(SOUND_RATE)
 # Keep this phony so switching back to an older art object relinks both images.

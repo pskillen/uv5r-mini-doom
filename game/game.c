@@ -9,7 +9,7 @@
 #include "m_random.h"
 #include "p_setup.h"
 #include "p_pspr.h"
-#include "mini.h"
+#include "game.h"
 #include "sound.h"
 #include "speaker.h"
 
