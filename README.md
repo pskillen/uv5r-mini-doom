@@ -50,8 +50,8 @@ Clone with submodules. GitHub's ZIP omits the contents of the required
 `base/` submodule. For an existing Git clone, run `git submodule update --init`.
 
 ```sh
-git clone --recurse-submodules https://github.com/pskillen/uv5r-mini-doom.git uv5r-doom
-cd uv5r-doom
+git clone --recurse-submodules https://github.com/pskillen/uv5r-mini-doom.git
+cd uv5r-mini-doom
 export PI32V2_LLVM=/path/to/toolchain/bin
 make WAD=/path/to/DOOM1.WAD
 ```
