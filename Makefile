@@ -157,7 +157,7 @@ endif
 $(SPEAKER_TESTS): build/app.bin build/shift.so
 	python3 tests/speaker.py $(word 3,$(subst -, ,$@)) $(word 4,$(subst -, ,$@))
 
-# What GitHub runs: no WAD and no private files. In a fresh clone a blank file the size of
+# The build check on GitHub: no WAD and no private files. In a fresh clone a blank file the size of
 # today's converted data stands in for it, so growth of that data is not noticed here, and
 # build/app.bin has no game in it until the next ordinary make. Data already in build/ is kept.
 BLANK_ASSET_BYTES := 359948

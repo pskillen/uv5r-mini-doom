@@ -83,8 +83,9 @@ ping and says so.
 
 GitHub runs `make check-build` on pull requests and on `main`. It builds both themes, compares
 the protected layout with the base demo, checks the size limit and checks that the `mm9pdy`
-recovery prefix is the radio-proven one. It has no WAD, so it runs none of the game or install
-tests and would not notice the converted game data growing. Nothing runs on a radio.
+recovery prefix is the radio-proven one. A second job fetches the shareware game from Debian and
+runs `make test-public` on `mm9pdy`. GitHub doesn't run the install test or the soak runs, and
+nothing runs on a radio.
 
 We do not supply or link to the private scripts, stock image, loader or key.
 The emulator tests use separate GPL-3.0 checkouts by path. Neither is bundled.

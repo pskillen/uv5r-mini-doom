@@ -19,8 +19,9 @@
 **Merging never depends on anyone attesting that they ran tests by hand. GitHub's checks decide,
 and what they can't cover is listed, not demanded.** No PR template, no checkboxes.
 
-GitHub runs `make check-build`: both themes, layout, size limit and the proven prefix. It does
-not cover the emulator tests, the install test, growth of the converted game data or the radio.
+GitHub runs `make check-build` (both themes, layout, size limit, proven prefix) and
+`make test-public` on `mm9pdy`, with the shareware game fetched from Debian. It does not cover
+the install test, the soak runs or the radio.
 
 ## Where things are
 
