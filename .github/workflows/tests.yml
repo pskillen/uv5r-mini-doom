@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026-2027 MM9PDY
+
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Same actions, toolchain and Pillow as the base's workflow.
+env:
+  TOOLCHAIN: pi32v2-llvm-23.1.6-2-linux-x64
+  TOOLCHAIN_URL: https://github.com/tidelands/pi32v2-llvm/releases/download/pi32v2-23.1.6-2
+  TOOLCHAIN_SHA256: b9aa6878a3e9863d54f7dea96ec5dd2e4f438b02a1503f7b042fa601bb5e4c22
+
+jobs:
+  build:
+    name: Build and recovery prefix
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+      - run: python3 -m pip install Pillow==12.1.1
+      - name: Install the compiler
+        run: |
+          mkdir -p deps
+          curl -fsSL --retry 3 -o toolchain.tar.xz "$TOOLCHAIN_URL/$TOOLCHAIN.tar.xz"
+          echo "$TOOLCHAIN_SHA256  toolchain.tar.xz" | sha256sum -c -
+          tar -xJf toolchain.tar.xz -C deps
+      - run: make -j4 check-build PI32V2_LLVM="$PWD/deps/$TOOLCHAIN/bin"

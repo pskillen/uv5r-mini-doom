@@ -156,3 +156,24 @@ test-public: $(SPEAKER_TESTS)
 endif
 $(SPEAKER_TESTS): build/app.bin build/shift.so
 	python3 tests/speaker.py $(word 3,$(subst -, ,$@)) $(word 4,$(subst -, ,$@))
+
+# What GitHub runs: no WAD and no private files. In a fresh clone a blank file the size of
+# today's converted data stands in for it, so growth of that data is not noticed here, and
+# build/app.bin has no game in it until the next ordinary make. Data already in build/ is kept.
+BLANK_ASSET_BYTES := 359948
+# First 12 KiB of the mm9pdy image as accepted on one radio, copied from base/tools/check.py.
+# Change it only after acceptance on a radio, never to match a build.
+PROVEN_PREFIX := 6f7892073d57bc3ef51df1b4e2ee1ae77bd43ffebe3261b4acf94d831e1bbe9b
+.PHONY: check-build check-theme
+check-build:
+	$(MAKE) check-theme THEME=plain
+	$(MAKE) check-theme THEME=mm9pdy
+check-theme:
+	@mkdir -p build
+	@test -e build/assets.bin || head -c $(BLANK_ASSET_BYTES) /dev/zero >build/assets.bin
+	$(MAKE) -o build/assets.bin build/app.bin
+	@if [ $(THEME) = mm9pdy ]; then \
+	  found=$$(head -c 12288 build/app.bin | sha256sum | cut -d' ' -f1); \
+	  if [ "$$found" != "$(PROVEN_PREFIX)" ]; then echo "FAIL mm9pdy recovery prefix is $$found, not the radio-proven one"; exit 1; fi; \
+	  echo 'PASS radio-proven mm9pdy recovery prefix'; \
+	fi
